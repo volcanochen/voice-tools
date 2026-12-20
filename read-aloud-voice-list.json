@@ -1,0 +1,7 @@
+[
+  { "voice": "serena",   "lang": "zh-CN", "model": "Qwen3-TTS-12Hz-1.7B-CustomVoice" },
+  { "voice": "vivian",   "lang": "zh-CN", "model": "Qwen3-TTS-12Hz-1.7B-CustomVoice" },
+  { "voice": "dylan",    "lang": "zh-CN", "model": "Qwen3-TTS-12Hz-1.7B-CustomVoice" },
+  { "voice": "uncle_fu", "lang": "zh-CN", "model": "Qwen3-TTS-12Hz-1.7B-CustomVoice" },
+  { "voice": "eric",     "lang": "zh-CN", "model": "Qwen3-TTS-12Hz-1.7B-CustomVoice" }
+]
