@@ -14,20 +14,9 @@
 
 ## 架构
 
-> 可视化架构图见 **[docs/architecture.html](docs/architecture.html)**（浏览器打开即可查看）。
+![voice-tools 系统架构](docs/architecture.png)
 
-```
-浏览器 Read Aloud 扩展 ──┐                         浏览器 Talk 页 / WS 客户端
-                        │ POST /v1/audio/speech            │ /v1/dialogue (WebSocket)
-                        ▼ (response_format=mp3)            ▼
-tts_proxy.py (端口 18766)          ← 本仓库的格式适配代理   ┊
-        │  仅改写请求参数 mp3→wav，不碰音频数据             ┊
-        ▼                                                ▼
-speech.exe serve (端口 18765)      ← speech.cpp 0.20.0，一个进程挂两个模型
-        │
-        ├── Qwen3-TTS 1.7B (Q8_0 GGUF)  → POST /v1/audio/speech 流式合成
-        └── Haru-4B (Q6_K GGUF)         → 网页 Talk 页 + /v1/dialogue 全双工对话
-```
+> 架构图源文件（HTML/SVG）：[docs/architecture.html](docs/architecture.html)，改动后用无头浏览器重新截图即可更新 PNG。
 
 需要代理的原因：Read Aloud 扩展把 `response_format` 硬编码为 `mp3`（源码 `js/tts-engines.js`，不可配置），而 speech.cpp 只接受 `wav`/`pcm`。代理只改写请求 JSON 里的这一个字段，音频原样透传，无转码、开销约 1–3 毫秒。
 
