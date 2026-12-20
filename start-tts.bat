@@ -7,7 +7,9 @@ rem  Starts: speech.cpp serve (port 18765) + format proxy (port 18766)
 rem  Used by: Read Aloud browser extension (API URL http://127.0.0.1:18766/v1)
 rem ============================================================
 
-set "SPEECH_HOME=%USERPROFILE%\Tools\speech.cpp"
+rem  Speech.cpp is expected next to this repo: <repo>\speech.cpp\speech.exe
+rem  (override here if you installed it elsewhere)
+set "SPEECH_HOME=%~dp0speech.cpp"
 set "SPEECH_EXE=%SPEECH_HOME%\speech.exe"
 set "MODEL=qwen3-tts-1.7b"
 set "SPEECH_PORT=18765"

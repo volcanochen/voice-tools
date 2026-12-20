@@ -29,6 +29,9 @@ Qwen3-TTS 1.7B (Q8_0 GGUF, 2.29 GB)
 | `stop-tts.bat` | **双击停止**两个服务 |
 | `tts_proxy.py` | 格式适配代理（Python 标准库，无第三方依赖；`--port` / `--upstream` 可调） |
 | `read-aloud-voice-list.json` | Read Aloud 扩展里 Voice List 的配置示例（5 个中文音色） |
+| `.gitignore` | 排除本地运行时（`speech.cpp/`）和测试产物（`session/`、`*.wav`） |
+
+目录布局：speech.cpp 的运行时（`speech.exe` + 模型缓存说明见下文）放在仓库同级子目录 `speech.cpp\`；`session\` 存放测试产物，两者都不入库。
 
 ## 一、依赖清单
 
@@ -42,7 +45,7 @@ Qwen3-TTS 1.7B (Q8_0 GGUF, 2.29 GB)
   irm https://raw.githubusercontent.com/nyosegawa/speech.cpp/main/install.ps1 | iex
   ```
 
-- **国内网络**：GitHub 直连不通时，从 https://gh-proxy.com 镜像下载 release zip，解压到 `%USERPROFILE%\Tools\speech.cpp`（保证 `speech.exe` 在这个位置，或修改 `start-tts.bat` 顶部的 `SPEECH_HOME`）
+- **国内网络**：GitHub 直连不通时，从 https://gh-proxy.com 镜像下载 release zip，解压到本仓库旁的 `speech.cpp\` 目录（即保证 `speech.exe` 位于 `<仓库目录>\speech.cpp\speech.exe`，`start-tts.bat` 默认按这个位置找，也可改 bat 顶部的 `SPEECH_HOME`）
 - **硬件要求**：支持 Vulkan 的显卡；1.7B Q8_0 运行时显存约 2.4 GB，4 GB 显存以上即可
 - 项目主页：https://github.com/nyosegawa/speech.cpp
 
@@ -89,7 +92,7 @@ Qwen3-TTS 1.7B (Q8_0 GGUF, 2.29 GB)
    - **Voice List**：粘贴 `read-aloud-voice-list.json` 的内容，Save
    - 扩展弹窗里语音选 **"OpenAI serena"** 等即可朗读
 3. **双击 `stop-tts.bat`** 停止服务
-4. 命令行直接生成音频（可选）：`"%USERPROFILE%\Tools\speech.cpp\speech.exe" tts qwen3-tts-1.7b --voice serena --language zh -o out.wav "要读的文字"`
+4. 命令行直接生成音频（可选）：`"<仓库目录>\speech.cpp\speech.exe" tts qwen3-tts-1.7b --voice serena --language zh -o out.wav "要读的文字"`
 
 ### 中文音色
 

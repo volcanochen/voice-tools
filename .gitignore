@@ -1,0 +1,5 @@
+# local runtime (not part of the repo)
+speech.cpp/
+# session artifacts / test outputs
+session/
+*.wav
