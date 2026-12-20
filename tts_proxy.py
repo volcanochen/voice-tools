@@ -9,10 +9,10 @@ Why this exists:
   speech.cpp natively synthesizes WAV/PCM, the proxy only touches the
   request JSON.
 
-Listen 127.0.0.1:8090 -> forward 127.0.0.1:8080 by default.
+Listen 127.0.0.1:18766 -> forward 127.0.0.1:18765 by default.
 
 Usage:
-  python tts_proxy.py [--port 8090] [--upstream http://127.0.0.1:8080]
+  python tts_proxy.py [--port 18766] [--upstream http://127.0.0.1:18765]
 
 Stdlib only, no third-party dependencies. Python 3.8+.
 """
@@ -89,8 +89,8 @@ def build_handler(upstream):
 
 def main():
     parser = argparse.ArgumentParser(description="TTS format adapter proxy (mp3 request -> wav)")
-    parser.add_argument("--port", type=int, default=8090, help="port to listen on (default 8090)")
-    parser.add_argument("--upstream", default="http://127.0.0.1:8080", help="speech.cpp serve URL (default http://127.0.0.1:8080)")
+    parser.add_argument("--port", type=int, default=18766, help="port to listen on (default 18766)")
+    parser.add_argument("--upstream", default="http://127.0.0.1:18765", help="speech.cpp serve URL (default http://127.0.0.1:18765)")
     args = parser.parse_args()
 
     print(f"TTS proxy listening on 127.0.0.1:{args.port} -> {args.upstream}", flush=True)

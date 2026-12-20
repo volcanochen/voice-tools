@@ -10,10 +10,10 @@
 浏览器 Read Aloud 扩展
         │  POST /v1/audio/speech (response_format=mp3，扩展硬编码)
         ▼
-tts_proxy.py (端口 8090)          ← 本仓库的格式适配代理
+tts_proxy.py (端口 18766)          ← 本仓库的格式适配代理
         │  仅改写请求参数 mp3→wav，不碰音频数据
         ▼
-speech.exe serve (端口 8080)      ← speech.cpp，OpenAI 兼容 TTS 服务
+speech.exe serve (端口 18765)      ← speech.cpp，OpenAI 兼容 TTS 服务
         │  Vulkan / GPU 推理，流式合成
         ▼
 Qwen3-TTS 1.7B (Q8_0 GGUF, 2.29 GB)
@@ -84,7 +84,7 @@ Qwen3-TTS 1.7B (Q8_0 GGUF, 2.29 GB)
 1. **双击 `start-tts.bat`**——它会检查依赖、清理残留进程、拉起两个服务窗口并做健康检查。两个黑色控制台窗口需保持开着（最小化即可）
 2. 浏览器里配置 Read Aloud 扩展（只需一次）：
    - 右键扩展图标 → **选项（Options）** → Voices 下拉拉到最底 → **Enable custom voices**
-   - **API URL**：`http://127.0.0.1:8090/v1`
+   - **API URL**：`http://127.0.0.1:18766/v1`
    - **API Key**：留空
    - **Voice List**：粘贴 `read-aloud-voice-list.json` 的内容，Save
    - 扩展弹窗里语音选 **"OpenAI serena"** 等即可朗读
@@ -108,7 +108,7 @@ Qwen3-TTS 1.7B (Q8_0 GGUF, 2.29 GB)
 | 现象 | 原因与解决 |
 |---|---|
 | 扩展里 "Failed to fetch" | speech.cpp 默认拒绝浏览器扩展的跨域请求。确认启动命令带 `--cors-origin chrome-extension://pnfonnnmfjnpfgagnklfaccicnnjcdkm`（`start-tts.bat` 已内置）。**Chrome 商店版扩展 ID 不同**，需把 bat 里的 `CORS_ORIGIN` 改为 `chrome-extension://hdhinadidafjejdhmfkjgnolgimiaplp` |
-| 报 `response_format "mp3" is not supported` | 请求没走代理，直连了 8080。扩展 API URL 必须填 **8090**（代理端口） |
+| 报 `response_format "mp3" is not supported` | 请求没走代理，直连了 18765。扩展 API URL 必须填 **18766**（代理端口） |
 | 502 upstream unreachable | TTS 服务没起来，看 TTS server 窗口的报错；常见是模型文件不在缓存路径 |
 | 首次播放卡 1–2 秒 | 服务刚启动时加载模型 + GPU 着色器编译，一次性开销，之后的请求正常 |
 | 朗读中偶有卡顿 | 同卡跑了大 LLM 推理争抢资源；1.7B 只占 2.4 GB 显存，错峰使用即可 |
@@ -118,8 +118,10 @@ Qwen3-TTS 1.7B (Q8_0 GGUF, 2.29 GB)
 
 | 端口 | 服务 | 改法 |
 |---|---|---|
-| 8080 | speech.cpp（TTS 服务） | 改 `start-tts.bat` 里的 `SPEECH_PORT`，代理的 `--upstream` 同步改 |
-| 8090 | 格式适配代理（扩展连这个） | 改 bat 里的 `PROXY_PORT`，扩展 API URL 同步改 |
+| 18765 | speech.cpp（TTS 服务） | 改 `start-tts.bat` 里的 `SPEECH_PORT`，代理的 `--upstream` 同步改 |
+| 18766 | 格式适配代理（扩展连这个） | 改 bat 里的 `PROXY_PORT`，扩展 API URL 同步改 |
+
+> 端口特意选了 18765/18766 这种冷门号段，避开 8080/8090 等常用端口；如需再改，同步更新 `start-tts.bat`、`stop-tts.bat`、`tts_proxy.py` 默认值和扩展里的 API URL。
 
 ## 五、许可
 

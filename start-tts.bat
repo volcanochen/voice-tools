@@ -3,15 +3,15 @@ setlocal
 
 rem ============================================================
 rem  Voice Tools - local TTS service launcher
-rem  Starts: speech.cpp serve (port 8080) + format proxy (port 8090)
-rem  Used by: Read Aloud browser extension (API URL http://127.0.0.1:8090/v1)
+rem  Starts: speech.cpp serve (port 18765) + format proxy (port 18766)
+rem  Used by: Read Aloud browser extension (API URL http://127.0.0.1:18766/v1)
 rem ============================================================
 
 set "SPEECH_HOME=%USERPROFILE%\Tools\speech.cpp"
 set "SPEECH_EXE=%SPEECH_HOME%\speech.exe"
 set "MODEL=qwen3-tts-1.7b"
-set "SPEECH_PORT=8080"
-set "PROXY_PORT=8090"
+set "SPEECH_PORT=18765"
+set "PROXY_PORT=18766"
 rem CORS origin of the Read Aloud Edge extension (change if you use the Chrome store version)
 set "CORS_ORIGIN=chrome-extension://pnfonnnmfjnpfgagnklfaccicnnjcdkm"
 
