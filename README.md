@@ -1,11 +1,12 @@
 # voice-tools
 
-本地语音工具集，全部跑在自己显卡上，**全程本地推理，文字与语音不出本机，无任何云服务依赖**。由两个组件共享同一个 speech.cpp 引擎（一个 `speech.exe serve` 进程同时挂载两个模型）：
+本地语音工具集，全部跑在自己显卡上，**全程本地推理，文字与语音不出本机，无任何云服务依赖**。组件①②共享同一个 speech.cpp 引擎（一个 `speech.exe serve` 进程同时挂载两个模型）；组件③是命令行工具链（转写 / 分段 / 说话人分离），按需单独运行：
 
 | 组件 | 模型 | 用途 |
 |---|---|---|
 | ① 网页朗读 TTS | Qwen3-TTS 1.7B（Q8_0, 2.29 GB） | 接入浏览器 [Read Aloud](https://github.com/ken107/read-aloud) 扩展，替代 Edge/Chrome 自带"大声朗读"，中文朗读自然度显著更好 |
 | ② 全双工语音对话 | [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B)（Q6_K, 5.61 GB） | 实时"边听边说"语音聊天：可插话、可被打断、会附和，像打电话一样（详见 [docs/haru-4b.md](docs/haru-4b.md)） |
+| ③ 语音转写工具链 | Qwen3-ASR 1.7B（Q6_K, 1.68 GB）+ silero-vad（1.2 MB）+ Nemotron-3-Diarization（0.11 GB） | 命令行：语音→文字（30 语种）、长音频分段、区分"谁在说话"（见下文"组件③"） |
 
 实测性能（RTX 3080 Ti，Vulkan）：
 
@@ -83,7 +84,47 @@
 - 模型能力：9 种语言全双工语音对话（详见 [docs/haru-4b.md](docs/haru-4b.md)）
 - 更小显存可换 q4_k（4.52 GB，改 bat 里的 `HARU_MODEL=haru-4b:q4_k`），但文本质量下降；完整量化选型见 [docs/haru-4b.md](docs/haru-4b.md) 第六节
 
-- **自动下载**：跑 `speech pull qwen3-tts-1.7b` / `speech pull haru-4b:q6_k`，会自动从 HuggingFace 拉取（国内需代理）
+**组件③ Qwen3-ASR（语音转文字）**
+
+| 项 | 值 |
+|---|---|
+| 模型 | Qwen3-ASR-1.7B，量化 **Q6_K** |
+| 大小 | 1,683,632,800 字节（1.68 GB） |
+| SHA256 | `2a05df6866d3e033ca3ca2bc8f9573abf57b431328e85ccc40eb367e93bdc987` |
+| HF 仓库 | `sakasegawa/Qwen3-ASR-1.7B-GGUF`，revision `0403ffb5f8dd48f1e8b8dfc21544a9f4ae98dee5` |
+| 上游模型 | https://huggingface.co/Qwen/Qwen3-ASR-1.7B （Apache-2.0） |
+| 存放路径 | `%LOCALAPPDATA%\speech.cpp\models\sakasegawa--Qwen3-ASR-1.7B-GGUF\2a05df68...\Qwen3-ASR-1.7B-Q6_K.gguf` |
+
+- 模型能力：30 种语言自动检测（含中文、粤语），16 kHz，流式/离线一体；量化对比：Q8_0 与 Q6_K 几乎无差，Q4_K 明显变差（不建议）
+- 更小显存可换 `qwen3-asr-0.6b:q6_k`（约 0.6 GB），速度更快，日常够用
+
+**组件③辅助 silero-vad（语音活动检测，转写 >60 秒音频必需）**
+
+| 项 | 值 |
+|---|---|
+| 模型 | silero-vad 309K v6.2，精度 **F32** |
+| 大小 | 1,238,624 字节（1.2 MB） |
+| SHA256 | `2fc312514e5fc4fa4ffd02b25c76a4853fa4130e8fb9777d01502183b01238cb` |
+| HF 仓库 | `sakasegawa/silero-vad-GGUF`，revision `7fcb7aa2a70c312f8579fc987b3e1cdecf9321ca` |
+| 上游模型 | https://github.com/snakers4/silero-vad （MIT） |
+| 存放路径 | `%LOCALAPPDATA%\speech.cpp\models\sakasegawa--silero-vad-GGUF\2fc31251...\silero-vad-309K-v6.2-F32.gguf` |
+
+- 作用：把长录音切分成"有人说话/静音"片段，逐段交给 ASR。**不装它，一次只能转写 ≤60 秒的音频**；网页 Transcribe 页在 "Find speech with" 下拉里选它即可
+
+**组件③辅助 Nemotron-3-Diarization（说话人分离）**
+
+| 项 | 值 |
+|---|---|
+| 模型 | Nemotron-3-Diarization-99M，量化 **Q8_0** |
+| 大小 | 106,179,488 字节（0.11 GB） |
+| SHA256 | `336df6350dce2ea5ff06aa6e2b249d331a859ced13305fbb45c44bdb3c0abe20` |
+| HF 仓库 | `sakasegawa/Nemotron-3-Diarization-GGUF`，revision `9096d41cb78bba7ac882b96d453e25239eac692b` |
+| 上游模型 | https://huggingface.co/nvidia/Nemotron-3-Diarization （OpenMDW-1.1） |
+| 存放路径 | `%LOCALAPPDATA%\speech.cpp\models\sakasegawa--Nemotron-3-Diarization-GGUF\336df635...\Nemotron-3-Diarization-99M-Q8_0.gguf` |
+
+- 作用：区分录音里"谁在什么时间说话"（最多 8 个说话人，按开口顺序编号 0–7）；独立 `diarize` 命令，可与 ASR 转写按时间对齐生成带发言人的会议纪要
+
+- **自动下载**：跑 `speech pull qwen3-tts-1.7b` / `speech pull haru-4b:q6_k` / `speech pull qwen3-asr-1.7b:q6_k` / `speech pull silero-vad` / `speech pull nemotron-3-diarization`，会自动从 HuggingFace 拉取（国内需代理）
 - **手动下载**（国内推荐）：直连 huggingface.co 常见 502，用 https://hf-mirror.com 镜像，把 URL 里的 `huggingface.co` 换成 `hf-mirror.com` 后下载上面的 GGUF，放到对应存放路径（目录需自己创建）。**注意：speech.exe 不支持自定义下载源，`HF_ENDPOINT` 环境变量也不生效**，Haru 的完整手动流程（含 SHA256 校验和改名步骤）见 [docs/haru-4b.md](docs/haru-4b.md) 第三节
 
   ```powershell
@@ -133,6 +174,24 @@
 
 角色由「角色卡」控制，可调语言、人设、附和活跃度、音色克隆等，参数与量化选型详见 [docs/haru-4b.md](docs/haru-4b.md)。注意它是**研究基座模型**：不是可靠的事实来源、不擅长遵循指令，可能答非所问——拿来体验自然语音交互，别当知识问答用。
 
+### 语音转写（组件③，命令行独立运行）
+
+```powershell
+cd <仓库目录>
+
+# 语音→文字（30 语种自动检测；>60 秒的音频必须加 --vad）
+.\speech.cpp\speech.exe asr qwen3-asr-1.7b:q6_k --vad silero-vad 录音.wav
+
+# 指定语言可提升准确率；--timestamps 输出逐段时间戳
+.\speech.cpp\speech.exe asr qwen3-asr-1.7b:q6_k --vad silero-vad --language zh --timestamps 录音.wav
+
+# 谁在什么时间说话（独立命令，最多 8 人，输出 文件名/开始秒/结束秒/说话人）
+.\speech.cpp\speech.exe diarize nemotron-3-diarization 会议录音.wav
+.\speech.cpp\speech.exe diarize nemotron-3-diarization --format json 会议录音.wav
+```
+
+音频格式：16/24/32-bit PCM 或 32-bit float 的 WAV（任意采样率，多声道自动平均）。**带发言人的会议纪要工作流**：先 `diarize` 得到时间片段，再 `asr` 得到文字，按时间对齐即可。组件③不占 `serve` 进程：`asr` 按需加载模型（约 1.7 GB 显存），用完即释放，可与组件①②同时运行。另有 `vad`（只输出说话区间）和 `enhance`（降噪后识别）子命令，按需使用。
+
 ## 三、排错
 
 | 现象 | 原因与解决 |
@@ -160,4 +219,7 @@
 - speech.cpp：Apache-2.0（项目见其仓库）
 - Qwen3-TTS：Apache-2.0（阿里 Qwen 团队）
 - Haru-4B：Apache-2.0（higurashi-ai）；其音频编解码器 VibeVoice 为 MIT（微软）
+- Qwen3-ASR：Apache-2.0（阿里 Qwen 团队）
+- silero-vad：MIT（snakers4）
+- Nemotron-3-Diarization：OpenMDW-1.1（NVIDIA）
 - 本仓库脚本：按你的需要自用/修改即可
