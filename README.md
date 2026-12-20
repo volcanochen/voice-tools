@@ -14,6 +14,8 @@
 
 ## 架构
 
+> 可视化架构图见 **[docs/architecture.html](docs/architecture.html)**（浏览器打开即可查看）。
+
 ```
 浏览器 Read Aloud 扩展 ──┐                         浏览器 Talk 页 / WS 客户端
                         │ POST /v1/audio/speech            │ /v1/dialogue (WebSocket)
@@ -39,6 +41,7 @@ speech.exe serve (端口 18765)      ← speech.cpp 0.20.0，一个进程挂两�
 | `tts_proxy.py` | 格式适配代理（Python 标准库，无第三方依赖；`--port` / `--upstream` 可调） |
 | `read-aloud-voice-list.json` | Read Aloud 扩展里 Voice List 的配置示例（5 个中文音色） |
 | `docs/haru-4b.md` | **Haru-4B 详细部署指南**：模型信息、镜像下载、量化选型、排错 |
+| `docs/architecture.html` | **系统架构图**（HTML/SVG 可视化，浏览器打开） |
 | `.gitignore` | 排除本地运行时（`speech.cpp/`）和测试产物（`session/`、`*.wav`） |
 
 目录布局：speech.cpp 的运行时（`speech.exe` + 各 DLL）放在仓库同级子目录 `speech.cpp\`；`session\` 存放测试产物；两个模型都在 `%LOCALAPPDATA%\speech.cpp\models\` 的 SHA256 缓存目录里——这些都不入库（二进制与大文件走官方下载，见下文依赖清单）。

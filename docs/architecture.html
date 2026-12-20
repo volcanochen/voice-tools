@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>voice-tools 系统架构</title>
+<style>
+  :root {
+    --ink: #263238;
+    --muted: #607d8b;
+    --arrow: #546e7a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #f6f7f9;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e3e6ea;
+    border-radius: 12px;
+    padding: 28px 32px;
+    max-width: 1060px;
+    width: 100%;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+  }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  svg { width: 100%; height: auto; display: block; }
+  .notes { margin-top: 20px; font-size: 13px; color: var(--muted); line-height: 1.9; }
+  .notes b { color: var(--ink); }
+  code {
+    background: #f1f3f5; border: 1px solid #e3e6ea; border-radius: 4px;
+    padding: 1px 5px; font-size: 12px; font-family: Consolas, monospace;
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>voice-tools 系统架构</h1>
+  <div class="subtitle">本地语音工具集 · 一个 speech.exe 进程同时挂载两个模型 · 全程本地推理，无云服务依赖</div>
+
+  <svg viewBox="0 0 1000 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="voice-tools 架构图">
+    <defs>
+      <marker id="arrowhead" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto">
+        <path d="M0,0 L9,4 L0,8 Z" fill="#546e7a"/>
+      </marker>
+      <marker id="arrowhead-soft" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto">
+        <path d="M0,0 L9,4 L0,8 Z" fill="#90a4ae"/>
+      </marker>
+    </defs>
+
+    <!-- ═══ 入口层 ═══ -->
+    <!-- A: Read Aloud 扩展 -->
+    <rect x="60" y="50" width="260" height="80" rx="10" fill="#e3f2fd" stroke="#64b5f6" stroke-width="1.5"/>
+    <text x="190" y="84" text-anchor="middle" font-size="16" font-weight="600" fill="#0d47a1">浏览器 Read Aloud 扩展</text>
+    <text x="190" y="108" text-anchor="middle" font-size="12" fill="#5472a2">网页朗读 · 组件①</text>
+
+    <!-- B: Talk 页 / WS 客户端 -->
+    <rect x="680" y="50" width="260" height="80" rx="10" fill="#e3f2fd" stroke="#64b5f6" stroke-width="1.5"/>
+    <text x="810" y="84" text-anchor="middle" font-size="16" font-weight="600" fill="#0d47a1">浏览器 Talk 页 / WS 客户端</text>
+    <text x="810" y="108" text-anchor="middle" font-size="12" fill="#5472a2">全双工语音对话 · 组件②</text>
+
+    <!-- ═══ 代理层 ═══ -->
+    <!-- C: tts_proxy.py -->
+    <rect x="60" y="230" width="260" height="90" rx="10" fill="#fff8e1" stroke="#ffb300" stroke-width="1.5"/>
+    <text x="190" y="264" text-anchor="middle" font-size="16" font-weight="600" fill="#7a5c00">tts_proxy.py</text>
+    <text x="190" y="288" text-anchor="middle" font-size="12" fill="#9c7a1a">格式适配代理 · 端口 18766</text>
+    <text x="190" y="308" text-anchor="middle" font-size="12" fill="#9c7a1a">仅改写请求 JSON：mp3 → wav</text>
+
+    <!-- ═══ 服务层 ═══ -->
+    <!-- S: speech.exe serve -->
+    <rect x="140" y="400" width="720" height="190" rx="12" fill="#e8f5e9" stroke="#66bb6a" stroke-width="2"/>
+    <text x="500" y="432" text-anchor="middle" font-size="16" font-weight="700" fill="#1b5e20">speech.exe serve · 端口 18765 · speech.cpp 0.20.0（单进程双模型）</text>
+
+    <!-- M1: Qwen3-TTS -->
+    <rect x="170" y="455" width="320" height="110" rx="8" fill="#ffffff" stroke="#a5d6a7" stroke-width="1.5"/>
+    <text x="330" y="486" text-anchor="middle" font-size="15" font-weight="600" fill="#1b5e20">Qwen3-TTS 1.7B</text>
+    <text x="330" y="510" text-anchor="middle" font-size="12" fill="#558b2f">Q8_0 GGUF · 2.29 GB · 10 种语言</text>
+    <text x="330" y="532" text-anchor="middle" font-size="12" fill="#558b2f">流式语音合成（朗读）</text>
+    <text x="330" y="554" text-anchor="middle" font-size="12" fill="#1565c0" font-weight="600">端点：POST /v1/audio/speech</text>
+
+    <!-- M2: Haru-4B -->
+    <rect x="510" y="455" width="320" height="110" rx="8" fill="#ffffff" stroke="#a5d6a7" stroke-width="1.5"/>
+    <text x="670" y="486" text-anchor="middle" font-size="15" font-weight="600" fill="#1b5e20">Haru-4B（higurashi-ai）</text>
+    <text x="670" y="510" text-anchor="middle" font-size="12" fill="#558b2f">Q6_K GGUF · 5.61 GB · 9 种语言</text>
+    <text x="670" y="532" text-anchor="middle" font-size="12" fill="#558b2f">全双工对话：边听边说、可插话</text>
+    <text x="670" y="554" text-anchor="middle" font-size="12" fill="#1565c0" font-weight="600">端点：/v1/dialogue（Talk 页）</text>
+
+    <!-- ═══ 连线 ═══ -->
+    <!-- A → C -->
+    <line x1="190" y1="130" x2="190" y2="230" stroke="#546e7a" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <text x="205" y="170" font-size="12" fill="#455a64">POST /v1/audio/speech</text>
+    <text x="205" y="188" font-size="12" fill="#78909c">response_format=mp3（扩展硬编码）</text>
+
+    <!-- C → S -->
+    <line x1="190" y1="320" x2="190" y2="400" stroke="#546e7a" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <text x="205" y="356" font-size="12" fill="#455a64">wav 透传（音频不转码）</text>
+    <text x="205" y="374" font-size="12" fill="#78909c">额外开销 1–3 ms</text>
+
+    <!-- B → S -->
+    <line x1="810" y1="130" x2="810" y2="400" stroke="#546e7a" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <text x="825" y="255" font-size="12" fill="#455a64">/v1/dialogue</text>
+    <text x="825" y="273" font-size="12" fill="#78909c">WebSocket 全双工</text>
+
+    <!-- 服务内部分流（虚线） -->
+    <line x1="190" y1="400" x2="330" y2="455" stroke="#90a4ae" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrowhead-soft)"/>
+    <line x1="810" y1="400" x2="670" y2="455" stroke="#90a4ae" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrowhead-soft)"/>
+  </svg>
+
+  <div class="notes">
+    <b>为什么需要代理？</b> Read Aloud 扩展把 <code>response_format</code> 硬编码为 <code>mp3</code>（源码 js/tts-engines.js，不可配置），而 speech.cpp 只接受 <code>wav</code>/<code>pcm</code>。代理只改写请求 JSON 里的这一个字段，音频原样透传，无转码。
+    <br><b>端口约定：</b> 18765 = speech.cpp 服务（TTS + 对话），18766 = 格式适配代理（扩展连这个）。冷门号段，避开常用端口。
+    <br><b>数据安全：</b> 全部推理在本地 GPU（Vulkan）完成，文字与语音不出本机。两模型同跑显存约 8 GB（RTX 3080 Ti 12GB 实测可同时服务）。
+    <br><b>独立模式：</b> 双击 <code>talk-haru.bat</code> 可不经过服务器，直接进入 Haru-4B 麦克风实时对话（独立进程加载模型，须戴耳机）。
+  </div>
+</div>
+</body>
+</html>
